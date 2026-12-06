@@ -1,18 +1,39 @@
 # Help
 
-A QMK Community Module that makes the keyboard document itself: press a key and it types its own shortcut list, or its
-current runtime state, into whatever application has focus. No host software, no display, no console.
+**Let your keyboard document itself.**
 
-**Open a text editor first.** `HELP_KEYS` and `HELP_STATE` send the output as ordinary keyboard typing. Press them with
-a plain editor (Notepad, gedit, a scratch buffer) in focus. Do not press them in a terminal, a command line, a chat
-window or a form that submits on Enter, because the report will be typed and executed or sent there.
+A QMK Community Module that turns your keyboard into its own reference manual and diagnostic tool.
+
+Have you ever forgotten a shortcut in your own keymap? Which keys control RGB animations? How do you start recording a
+macro? What is the current tapping term?
+
+Instead of looking through your source code or maintaining a separate cheat sheet, ask your keyboard.
+
+Open a text editor, press a dedicated Help key, and the keyboard types the answer.
+
+## Key features
+
+- **On-demand shortcut reference** — recall your custom shortcuts without opening the keymap source.
+- **Runtime state reporting** — inspect active layers, RGB settings, firmware version, battery level and other runtime
+  values.
+- **Extensible registry** — register your own shortcuts and state getters from your keymap, userspace or other Community
+  Modules.
+- **Ready-made getters** — a collection of getters covering common QMK features and settings.
+- **Interruptible output** — pause typing by holding a key, or cancel the report with Escape.
+- **No host-side dependencies** — no drivers, companion applications, console connection or additional display required.
+
+## Example output
+
+Press `HELP_KEYS` to get your shortcut reference:
 
 ```text
 # Keyboard shortcuts
-# RightAlt: PrtSc  Keyboard bootloader
-# FN: ScrLk, Pause Macros: record
-# Fn: Q, A         RGB animations
+# RightAlt: PrtSc   Keyboard bootloader
+# Fn: ScrLk, Pause  Macros: record
+# Fn: Q, A          RGB animations
 ```
+
+Press `HELP_STATE` to inspect the current keyboard state:
 
 ```text
 # Keyboard state
@@ -23,19 +44,29 @@ window or a form that submits on Enter, because the report will be typed and exe
 # Bluetooth:     connected
 ```
 
-What gets listed is up to you: the module ships the output engine, a registry and a set of ready-made getters, but
-registers nothing on its own.
+These are your reports, tailored to your keyboard. You decide what to include. The module provides the registry, output
+engine and ready-made getters without registering any entries automatically.
+
+**Open a text editor first.** The reports are typed as ordinary keyboard input, including Enter at the end of each line.
+Avoid triggering them in terminals, chat applications or other places where Enter executes a command or submits a
+message.
 
 ## Installation
 
 Requires QMK with Community Modules (API 1.0.0 or newer).
+
+```bash
+git submodule add https://github.com/jb-qmk/help.git modules/jbanaszczyk/help
+```
 
 Place this directory at `modules/jbanaszczyk/help` in `qmk_firmware` or in your userspace, then add the module to
 `keyboard.json`, `info.json` or `keymap.json`:
 
 ```json
 {
-    "modules": ["jbanaszczyk/help"]
+  "modules": [
+    "jbanaszczyk/help"
+  ]
 }
 ```
 
@@ -78,13 +109,13 @@ void keyboard_post_init_help_user(void) {
 Shortcuts are best registered in `keymap.c`, next to the bindings they describe. Records are printed in registration
 order, with columns aligned to the longest shortcut or state name.
 
-| Function                                      | Value                                        |
-|-----------------------------------------------|----------------------------------------------|
-| `help_register_key(shortcut, description)`    | Two string literals, stored in `PROGMEM`     |
-| `help_register_bool(name, getter)`            | `true` / `false`                             |
-| `help_register_long(name, format, getter)`    | `long`, format defaults to `%ld`             |
-| `help_register_ulong(name, format, getter)`   | `unsigned long`, format defaults to `%lu`    |
-| `help_register_string(name, getter)`          | `const char *`, printed as-is, `NULL` as `?` |
+| Function                                    | Value                                        |
+|---------------------------------------------|----------------------------------------------|
+| `help_register_key(shortcut, description)`  | Two string literals, stored in `PROGMEM`     |
+| `help_register_bool(name, getter)`          | `true` / `false`                             |
+| `help_register_long(name, format, getter)`  | `long`, format defaults to `%ld`             |
+| `help_register_ulong(name, format, getter)` | `unsigned long`, format defaults to `%lu`    |
+| `help_register_string(name, getter)`        | `const char *`, printed as-is, `NULL` as `?` |
 
 Details:
 
@@ -109,37 +140,33 @@ string literal returned by a getter lives in RAM, so watch the RAM budget there.
 - Output is typed with QMK's Send String, so it is ASCII only and follows the Send String layout. Other characters are
   typed as `?`.
 - An active Caps Lock is compensated for.
-- Every line ends with a real Enter. Use a text editor or an empty command line; the `# ` prefix makes a line a comment
-  in most shells, but it does not make the output safe in every application.
+- Every line ends with a real Enter. Use a text editor.
 - Suspend and wakeup cancel a running report. Call `help_cancel()` from your own reset code if you need the same.
 
 ## Configuration
 
-| Option                   | Default | Meaning                                      |
-|--------------------------|---------|----------------------------------------------|
-| `HELP_MAX_KEYS`          | 32      | Capacity of the shortcut registry            |
-| `HELP_MAX_STATES`        | 32      | Capacity of the state registry               |
-| `HELP_CHAR_INTERVAL_MS`  | 5       | Minimum time between two characters          |
-| `HELP_TAP_DELAY_MS`      | 5       | Key press duration of a single character     |
-| `HELP_LINE_PREFIX`       | `"# "`  | Prefix of every line                         |
-| `HELP_VALUE_BUFFER_SIZE` | 32      | Buffer for a formatted numeric value         |
-
-One character is typed per housekeeping iteration, so the keyboard stays responsive during a report. Increase the delays
-if a transport drops characters. A numeric value that does not fit the buffer is printed as `?`.
+| Option                   | Default | Meaning                                  |
+|--------------------------|---------|------------------------------------------|
+| `HELP_MAX_KEYS`          | 32      | Capacity of the shortcut registry        |
+| `HELP_MAX_STATES`        | 32      | Capacity of the state registry           |
+| `HELP_CHAR_INTERVAL_MS`  | 5       | Minimum time between two characters      |
+| `HELP_TAP_DELAY_MS`      | 5       | Key press duration of a single character |
+| `HELP_LINE_PREFIX`       | `"# "`  | Prefix of every line                     |
+| `HELP_VALUE_BUFFER_SIZE` | 32      | Buffer for a formatted numeric value     |
 
 ## Ready-made getters
 
 All in `help.h`, named `help_get_*`. Feature-specific ones exist only when the feature is enabled.
 
-| Group     | Getters                                                                                        |
-|-----------|------------------------------------------------------------------------------------------------|
-| Firmware  | `firmware_version`, `build_date`, `keyboard_name`, `keymap_name`, `uptime`                      |
-| Layers    | `active_layer`, `default_layer`, `layer_mask`, `default_layer_mask`                             |
-| Host      | `caps_lock`, `num_lock`, `scroll_lock`, `host_led_mask`, `usb_state`, `usb_protocol`, `host_os` |
-| Keymap    | `keymap_config`, `gui_disabled`, `nkro_enabled`, `nkro_active`                                  |
-| Debug     | `debug_enabled`, `debug_matrix`, `debug_keyboard`, `debug_mouse`, `debug_mask`, `matrix_scan_rate` |
-| RGB       | `rgb_enabled`, `rgb_mode`, `rgb_mode_name`, `rgb_hue`, `rgb_saturation`, `rgb_brightness`, `rgb_speed`, `rgb_flags`, `rgb_suspended` |
-| Features  | `caps_word_active`, `autocorrect_enabled`, `auto_shift_enabled`, `auto_shift_timeout`, `combo_enabled`, `key_override_enabled`, `oneshot_enabled`, `swap_hands`, `tapping_term`, `battery_percent`, `wpm` |
+| Group    | Getters                                                                                                                                                                                                   |
+|----------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Firmware | `firmware_version`, `build_date`, `keyboard_name`, `keymap_name`, `uptime`                                                                                                                                |
+| Layers   | `active_layer`, `default_layer`, `layer_mask`, `default_layer_mask`                                                                                                                                       |
+| Host     | `caps_lock`, `num_lock`, `scroll_lock`, `host_led_mask`, `usb_state`, `usb_protocol`, `host_os`                                                                                                           |
+| Keymap   | `keymap_config`, `gui_disabled`, `nkro_enabled`, `nkro_active`                                                                                                                                            |
+| Debug    | `debug_enabled`, `debug_matrix`, `debug_keyboard`, `debug_mouse`, `debug_mask`, `matrix_scan_rate`                                                                                                        |
+| RGB      | `rgb_enabled`, `rgb_mode`, `rgb_mode_name`, `rgb_hue`, `rgb_saturation`, `rgb_brightness`, `rgb_speed`, `rgb_flags`, `rgb_suspended`, `rgb_active`                                                        |
+| Features | `caps_word_active`, `autocorrect_enabled`, `auto_shift_enabled`, `auto_shift_timeout`, `combo_enabled`, `key_override_enabled`, `oneshot_enabled`, `swap_hands`, `tapping_term`, `battery_percent`, `wpm` |
 
 `rgb_mode_name` needs `#define RGB_MATRIX_MODE_NAME_ENABLE`; `host_os` needs `OS_DETECTION_ENABLE = yes`;
 `matrix_scan_rate` needs `DEBUG_MATRIX_SCAN_RATE`; `tapping_term` needs `DYNAMIC_TAPPING_TERM_ENABLE = yes`.
