@@ -85,6 +85,8 @@ static inline unsigned long help_get_default_layer_mask(void) { return default_l
 
 static inline unsigned long help_get_uptime(void) { return timer_read32() / 1000UL; }
 
+static inline unsigned long help_get_free_core_memory(void) { return chCoreGetStatusX(); }
+
 #ifdef DEBUG_MATRIX_SCAN_RATE
 static inline unsigned long help_get_matrix_scan_rate(void) { return get_matrix_scan_rate(); }
 #endif
