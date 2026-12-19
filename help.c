@@ -85,19 +85,37 @@ bool help_register_state(help_state_record_t record) {
 }
 
 bool help_register_bool(const char* name, bool (*getter)(void)) {
-    return help_register_state((help_state_record_t){.name = name, .type = HELP_STATE_BOOL, .getter.get_bool = getter});
+    return help_register_state((help_state_record_t){
+        .name = name,
+        .type = HELP_STATE_BOOL,
+        .getter.get_bool = getter,
+    });
 }
 
 bool help_register_long(const char* name, const char* format, long (*getter)(void)) {
-    return help_register_state((help_state_record_t){.name = name, .format = format, .type = HELP_STATE_LONG, .getter.get_long = getter});
+    return help_register_state((help_state_record_t){
+        .name = name,
+        .format = format,
+        .type = HELP_STATE_LONG,
+        .getter.get_long = getter,
+    });
 }
 
 bool help_register_ulong(const char* name, const char* format, unsigned long (*getter)(void)) {
-    return help_register_state((help_state_record_t){.name = name, .format = format, .type = HELP_STATE_ULONG, .getter.get_ulong = getter});
+    return help_register_state((help_state_record_t){
+        .name = name,
+        .format = format,
+        .type = HELP_STATE_ULONG,
+        .getter.get_ulong = getter,
+    });
 }
 
 bool help_register_string(const char* name, const char* (*getter)(void)) {
-    return help_register_state((help_state_record_t){.name = name, .type = HELP_STATE_STRING, .getter.get_string = getter});
+    return help_register_state((help_state_record_t){
+        .name = name,
+        .type = HELP_STATE_STRING,
+        .getter.get_string = getter,
+    });
 }
 
 void help_cancel(void) {
@@ -120,7 +138,11 @@ static void start_report(report_type_t type) {
 }
 
 static void append_segment(const char* text, size_t length, bool in_progmem) {
-    segments[segment_count++] = (segment_t){.text = text, .length = length, .in_progmem = in_progmem};
+    segments[segment_count++] = (segment_t){
+        .text = text,
+        .length = length,
+        .in_progmem = in_progmem,
+    };
 }
 
 static void append_text(const char* text) {
